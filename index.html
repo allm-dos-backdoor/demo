@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="BadALLM research project and video demonstrations.">
+  <meta name="theme-color" content="#315b7a">
+  <title>BadALLM</title>
+
+  <script>
+    /*
+     * 修改这里即可更新网站内容。
+     *
+     * 建议目录：
+     *
+     * index.html
+     * assets/
+     *   paper.pdf
+     *   images/
+     *     pipeline.svg
+     *   videos/
+     *     indoor-clean.mp4
+     *     indoor-triggered.mp4
+     *     outdoor-clean.mp4
+     *     outdoor-triggered.mp4
+     *
+     * 视频准备好后，把对应 src 从空字符串改成实际路径。
+     * poster 是可选封面，captions 是可选 WebVTT 字幕。
+     *
+     * 不要填写电脑上的 /Users/... 路径；
+     * 使用 assets/videos/... 这样的相对路径。
+     */
+    const CONFIG = {
+      name: "BadALLM",
+
+      // 暂定标题，请替换为论文正式标题。
+      title: "BadALLM: Acoustic-Channel-Based Backdoor DoS Attacks on Audio Large Language Models",
+
+      // 示例：
+      // authors: [
+      //   { name: "Yuan Yu", affiliation: "1", url: "" },
+      //   { name: "Author Two", affiliation: "1,2", url: "" }
+      // ],
+      authors: [],
+
+      // 示例：
+      // affiliations: [
+      //   { id: "1", name: "Chongqing University" },
+      //   { id: "2", name: "Institution Two" }
+      // ],
+      affiliations: [],
+
+      // 不填写会议，避免在尚未确认时展示录用信息。
+      venue: "",
+
+      // 以下为网页简介初稿，请替换为论文定稿。
+      abstract: [
+        "Audio large language models support speech understanding and spoken interaction in everyday acoustic environments. This work studies resource-consumption backdoors activated by natural acoustic conditions.",
+        "We investigate the relationship between acoustic variations, generation length, and response latency, while evaluating task performance. The demonstrations below compare normal and triggered inputs in indoor and outdoor settings."
+      ],
+
+      demonstrations: [
+        {
+          id: "indoor",
+          title: "Indoor demonstrations",
+          description:
+            "Compare the model's responses under normal and indoor acoustic conditions.",
+          videos: [
+            {
+              title: "Normal input",
+              description: "Reference response under normal conditions.",
+              src: "assets/videos/indoor-clean.mp4",
+              poster: "",
+              captions: ""
+            },
+            {
+              title: "Triggered input",
+              description: "Response under the indoor trigger condition.",
+              src: "assets/videos/indoor-triggered.mp4",
+              poster: "",
+              captions: ""
+            }
+          ]
+        },
+        {
+          id: "outdoor",
+          title: "Outdoor demonstrations",
+          description:
+            "Compare the model's responses under normal and outdoor acoustic conditions.",
+          videos: [
+            {
+              title: "Normal input",
+              description: "Reference response under normal conditions.",
+              src: "assets/videos/outdoor-clean.mp4", // "assets/videos/outdoor-clean.mp4"
+              poster: "",
+              captions: ""
+            },
+            {
+              title: "Triggered input",
+              description: "Response under the outdoor trigger condition.",
+              src: "assets/videos/outdoor-triggered.mp4", // "assets/videos/outdoor-triggered.mp4"
+              poster: "",
+              captions: ""
+            }
+          ]
+        }
+      ],
+
+      // 粘贴正式 BibTeX。留空时不会生成虚构的引用信息。
+      bibtex: ""
+    };
+  </script>
+
+  <style>
+    :root {
+      --paper: #ffffff;
+      --ink: #243443;
+      --muted: #596b79;
+      --blue: #315b7a;
+      --blue-dark: #23445e;
+      --soft: #f2f6f9;
+      --line: #dce4eb;
+      --placeholder: #edf2f6;
+      --radius: 10px;
+      --width: 1080px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 92px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "Helvetica Neue", Arial, sans-serif;
+      font-size: 17px;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    [hidden] { display: none !important; }
+
+    a {
+      color: var(--blue);
+      text-underline-offset: 4px;
+    }
+
+    button, a { -webkit-tap-highlight-color: transparent; }
+
+    button { font: inherit; }
+
+    button:enabled, .button { cursor: pointer; }
+
+    :focus-visible {
+      outline: 3px solid #789db9;
+      outline-offset: 4px;
+    }
+
+    ::selection {
+      background: #dbe9f3;
+      color: #18384f;
+    }
+
+    .container {
+      width: min(var(--width), calc(100% - 48px));
+      margin-inline: auto;
+    }
+
+    .skip-link {
+      position: absolute;
+      z-index: 100;
+      top: -100px;
+      left: 16px;
+      padding: 10px 16px;
+      background: white;
+    }
+
+    .skip-link:focus { top: 12px; }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,.97);
+    }
+
+    .nav {
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      position: relative;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -.5px;
+    }
+
+    .brand svg { color: var(--blue); }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 25px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .nav-links a {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      font-size: 14px;
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .nav-links a:hover,
+    .nav-links a[aria-current="location"] {
+      color: var(--blue);
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+    }
+
+    .menu-toggle { display: none; }
+
+    .hero {
+      padding: 76px 0 64px;
+      text-align: center;
+    }
+
+    h1 {
+      max-width: 970px;
+      margin: 0 auto;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(32px, 4.6vw, 53px);
+      font-weight: 500;
+      line-height: 1.18;
+      letter-spacing: -1.2px;
+      text-wrap: balance;
+    }
+
+    .authors {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      margin-top: 25px;
+    }
+
+    .author {
+      color: var(--blue);
+      text-decoration: none;
+    }
+
+    .author sup {
+      margin-left: 2px;
+      font-size: 11px;
+    }
+
+    .affiliations {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .venue {
+      margin-top: 15px;
+      font-weight: 600;
+    }
+
+    .button {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 17px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: white;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .button:hover:enabled,
+    a.button:hover {
+      border-color: var(--blue);
+      background: var(--soft);
+    }
+
+    .button-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: white;
+    }
+
+    a.button-primary:hover {
+      background: var(--blue-dark);
+      color: white;
+    }
+
+    .button:disabled {
+      color: var(--muted);
+      background: #f7f9fb;
+      cursor: default;
+    }
+
+    .button small {
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .reading-section {
+      padding: 55px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-heading { margin-bottom: 24px; }
+
+    h2 {
+      margin: 0 0 10px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(27px, 3vw, 34px);
+      line-height: 1.25;
+      font-weight: 500;
+      letter-spacing: -.5px;
+    }
+
+    .section-heading > p {
+      max-width: 760px;
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .abstract-copy {
+      max-width: 800px;
+      margin-inline: auto;
+    }
+
+    .abstract-copy p { margin: 0 0 16px; }
+    .abstract-copy p:last-child { margin-bottom: 0; }
+    .abstract-heading { text-align: center; }
+
+    .overview-figure { margin: 28px 0 0; }
+
+    .overview-image {
+      display: block;
+      width: 100%;
+      max-height: 620px;
+      object-fit: contain;
+    }
+
+    .figure-placeholder {
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      padding: 32px;
+      border: 1px dashed #b4c4d0;
+      border-radius: var(--radius);
+      background: var(--soft);
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .figure-placeholder svg { color: #7390a5; }
+
+    .overview-figure figcaption {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 26px;
+    }
+
+    .video-card {
+      min-width: 0;
+      margin: 0;
+    }
+
+    .video-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .condition-mark {
+      width: 4px;
+      height: 18px;
+      border-radius: 2px;
+      background: #7c94a7;
+      flex: none;
+    }
+
+    .video-card:nth-child(2) .condition-mark {
+      background: #a57450;
+    }
+
+    .video-heading h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .video-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--placeholder);
+    }
+
+    .video-stage video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #101921;
+      object-fit: contain;
+    }
+
+    .video-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      padding: 20px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .video-placeholder svg {
+      width: 42px;
+      height: 42px;
+      color: #7892a6;
+    }
+
+    .video-placeholder strong {
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .video-card figcaption {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .comparison-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .comparison-note,
+    .comparison-status {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .comparison-note { margin: 12px 0 0; }
+
+    .citation-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-bottom: 18px;
+    }
+
+    .citation-top h2 { margin: 0; }
+
+    pre {
+      max-width: 100%;
+      margin: 0;
+      padding: 24px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--soft);
+      font-size: 14px;
+      line-height: 1.8;
+      tab-size: 2;
+    }
+
+    pre code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .citation-pending {
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .citation-status {
+      min-height: 25px;
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    footer {
+      padding: 27px 0 35px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+    }
+
+    footer p { margin: 0; }
+
+    noscript p {
+      padding: 16px;
+      background: var(--soft);
+      text-align: center;
+    }
+
+    @media (max-width: 760px) {
+      .container { width: calc(100% - 36px); }
+      .nav { min-height: 64px; }
+      .hero { padding: 48px 0 44px; }
+      h1 { letter-spacing: -.6px; }
+      .reading-section { padding: 38px 0; }
+      .video-grid { grid-template-columns: 1fr; gap: 27px; }
+      .figure-placeholder { min-height: 180px; }
+      .menu-toggle { display: inline-flex; }
+
+      .nav-links {
+        display: none;
+        position: absolute;
+        top: 64px;
+        left: -18px;
+        right: -18px;
+        align-items: stretch;
+        flex-direction: column;
+        gap: 0;
+        padding: 8px 18px 14px;
+        border-bottom: 1px solid var(--line);
+        background: white;
+      }
+
+      .nav-links[data-open="true"] { display: flex; }
+      .nav-links a { width: 100%; padding: 6px 0; }
+      .comparison-status { flex-basis: 100%; }
+      pre { padding: 17px; font-size: 13px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+    @media (max-width: 760px) {
+  .nav {
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    padding-block: 12px;
+  }
+
+  .nav-links {
+    display: flex;
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    padding: 0;
+    border: 0;
+  }
+
+  .nav-links a {
+    width: auto;
+  }
+}
+  </style>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- 内置图标，无外部依赖。 -->
+  <svg width="0" height="0" aria-hidden="true"
+       style="position:absolute;overflow:hidden">
+    <defs>
+      <symbol id="icon-wave" viewBox="0 0 32 32">
+        <path d="M3 14v4m5-9v14m5-19v24m6-20v16m5-13v10m5-7v4"
+              fill="none" stroke="currentColor"
+              stroke-width="2.5" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icon-video" viewBox="0 0 48 48">
+        <rect x="5" y="10" width="28" height="28" rx="5"
+              fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="m33 20 10-6v20l-10-6"
+              fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icon-figure" viewBox="0 0 48 48">
+        <rect x="5" y="7" width="38" height="34" rx="4"
+              fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="16" cy="18" r="3"
+                fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="m7 35 11-10 8 7 6-6 9 9"
+              fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linejoin="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="site-header">
+    <nav class="container nav" aria-label="Main navigation">
+      <a class="brand" href="#top">
+        <svg width="27" height="27" aria-hidden="true">
+          <use href="#icon-wave"></use>
+        </svg>
+        <span id="brand-name">BadALLM</span>
+      </a>
+
+      <ul class="nav-links" id="nav-links" data-open="false">
+        <li><a href="#abstract">Introduction</a></li>
+        <li><a href="#indoor">Indoor</a></li>
+        <li><a href="#outdoor">Outdoor</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero container" id="top"
+             aria-labelledby="paper-title">
+      <h1 id="paper-title"></h1>
+
+      <div class="authors" id="authors" hidden></div>
+      <div class="affiliations" id="affiliations" hidden></div>
+      <p class="venue" id="venue" hidden></p>
+
+    </section>
+
+    <section class="reading-section" id="abstract"
+             aria-labelledby="abstract-title">
+      <div class="container">
+        <div class="section-heading abstract-heading">
+          <h2 id="abstract-title">Introduction</h2>
+        </div>
+        <div class="abstract-copy" id="abstract-copy"></div>
+      </div>
+    </section>
+
+
+    <!-- 室内和室外视频区域由 CONFIG 自动生成。 -->
+    <div id="demonstrations"></div>
+
+  </main>
+
+
+  <noscript>
+    <p>Please enable JavaScript to display the project content.</p>
+  </noscript>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (id) => document.getElementById(id);
+
+      function element(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function safeURL(value) {
+        if (!value || !value.trim()) return "";
+        try {
+          const url = new URL(value.trim(), document.baseURI);
+          return ["http:", "https:", "file:"].includes(url.protocol)
+            ? url.href : "";
+        } catch {
+          return "";
+        }
+      }
+
+      function icon(symbolId, size = 42) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("width", size);
+        svg.setAttribute("height", size);
+        svg.setAttribute("aria-hidden", "true");
+        const use = document.createElementNS(ns, "use");
+        use.setAttribute("href", "#" + symbolId);
+        svg.append(use);
+        return svg;
+      }
+
+      // 页面标题与元信息。
+      document.title = CONFIG.name + " | " + CONFIG.title;
+      $("brand-name").textContent = CONFIG.name;
+      $("paper-title").textContent = CONFIG.title;
+
+      document.querySelector('meta[name="description"]')
+        .setAttribute("content", CONFIG.title);
+
+      CONFIG.authors.forEach((author) => {
+        const url = safeURL(author.url);
+        const node = element(url ? "a" : "span", "author", author.name);
+
+        if (url) {
+          node.href = url;
+          node.target = "_blank";
+          node.rel = "noopener noreferrer";
+        }
+
+        if (author.affiliation) {
+          node.append(element("sup", "", author.affiliation));
+        }
+
+        $("authors").append(node);
+      });
+
+      $("authors").hidden = CONFIG.authors.length === 0;
+
+      CONFIG.affiliations.forEach((affiliation) => {
+        const node = element("span");
+        if (affiliation.id) {
+          node.append(element("sup", "", affiliation.id + " "));
+        }
+        node.append(document.createTextNode(affiliation.name));
+        $("affiliations").append(node);
+      });
+
+      $("affiliations").hidden = CONFIG.affiliations.length === 0;
+
+      if (CONFIG.venue) {
+        $("venue").textContent = CONFIG.venue;
+        $("venue").hidden = false;
+      }
+
+      CONFIG.abstract.forEach((paragraph) => {
+        $("abstract-copy").append(element("p", "", paragraph));
+      });
+
+
+      function mountVideo(media, index, groupTitle) {
+        const figure = element("figure", "video-card");
+
+        const heading = element("div", "video-heading");
+        const mark = element("span", "condition-mark");
+        mark.setAttribute("aria-hidden", "true");
+
+        heading.append(mark, element("h3", "", media.title));
+
+        const stage = element("div", "video-stage");
+        const placeholder = element("div", "video-placeholder");
+        const placeholderText = element(
+          "strong", "", "Video coming soon"
+        );
+
+        placeholder.append(icon("icon-video"), placeholderText);
+
+        const video = document.createElement("video");
+        video.hidden = true;
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+
+        // 视频默认开启声音，观众可以使用原生播放器控件静音。
+        video.muted = false;
+        video.defaultMuted = false;
+
+        video.setAttribute(
+          "aria-label",
+          groupTitle + ": " + media.title
+        );
+
+        const poster = safeURL(media.poster);
+        if (poster) video.poster = poster;
+
+        const captions = safeURL(media.captions);
+        if (captions) {
+          const track = document.createElement("track");
+          track.kind = "captions";
+          track.label = "English";
+          track.srclang = "en";
+          track.src = captions;
+          video.append(track);
+        }
+
+        stage.append(placeholder, video);
+
+        figure.append(
+          heading,
+          stage,
+          element("figcaption", "", media.description)
+        );
+
+        const state = {
+          figure,
+          video,
+          ready: false,
+          failed: false,
+          onChange: () => {}
+        };
+
+        video.addEventListener("loadedmetadata", () => {
+          state.ready = true;
+          state.failed = false;
+          state.onChange();
+        });
+
+        video.addEventListener("error", () => {
+          state.ready = false;
+          state.failed = true;
+          video.hidden = true;
+          placeholder.hidden = false;
+          placeholderText.textContent = "Video unavailable";
+          state.onChange();
+        });
+
+        const source = safeURL(media.src);
+
+        // src 留空时不触发网络请求。
+        if (source) {
+          video.src = source;
+          video.hidden = false;
+          placeholder.hidden = true;
+        }
+
+        return state;
+      }
+
+      CONFIG.demonstrations.forEach((group) => {
+        const section = element("section", "reading-section");
+        section.id = group.id;
+        section.setAttribute(
+          "aria-labelledby", group.id + "-title"
+        );
+
+        const container = element("div", "container");
+        const header = element("div", "section-heading");
+        const title = element("h2", "", group.title);
+        title.id = group.id + "-title";
+
+        header.append(
+          title,
+          element("p", "", group.description)
+        );
+
+        const grid = element("div", "video-grid");
+        const states = group.videos.map((media, index) =>
+          mountVideo(media, index, group.title)
+        );
+
+        states.forEach((state) => grid.append(state.figure));
+
+        const controls = element("div", "comparison-controls");
+        controls.hidden = true;
+
+        const play = element("button", "button", "Play both from start");
+        const pause = element("button", "button", "Pause both");
+        play.type = "button";
+        pause.type = "button";
+
+        const status = element("span", "comparison-status");
+        status.setAttribute("role", "status");
+        status.setAttribute("aria-live", "polite");
+
+        controls.append(play, pause, status);
+
+        const note = element(
+          "p",
+          "comparison-note",
+          "Sound is on by default. Use the player controls to mute either video."
+        );
+        note.hidden = true;
+
+        let starting = false;
+
+        function refreshControls() {
+          const ready =
+            states.length === 2 &&
+            states.every((state) => state.ready && !state.failed);
+
+          controls.hidden = !ready;
+          play.disabled = starting || !ready;
+
+          note.hidden = !states.some((state) => state.ready);
+        }
+
+        states.forEach((state) => {
+          state.onChange = refreshControls;
+        });
+
+        play.addEventListener("click", async () => {
+          if (starting || !states.every((state) => state.ready)) return;
+
+          starting = true;
+          refreshControls();
+          status.textContent = "";
+
+          try {
+            states.forEach(({ video }) => {
+              video.pause();
+              video.currentTime = 0;
+            });
+
+            // 在同一次用户点击中启动两个播放器。
+            const results = await Promise.allSettled(
+              states.map(({ video }) => video.play())
+            );
+
+            if (results.some((result) => result.status === "rejected")) {
+              states.forEach(({ video }) => video.pause());
+              status.textContent =
+                "Use the individual player controls to start playback.";
+            } else {
+              status.textContent = "Playing both videos from the start.";
+            }
+          } catch {
+            states.forEach(({ video }) => video.pause());
+            status.textContent =
+              "Use the individual player controls to start playback.";
+          } finally {
+            starting = false;
+            refreshControls();
+          }
+        });
+
+        pause.addEventListener("click", () => {
+          states.forEach(({ video }) => video.pause());
+          status.textContent = "Both videos paused.";
+        });
+
+        container.append(header, grid, controls, note);
+        section.append(container);
+        $("demonstrations").append(section);
+
+        refreshControls();
+      });
+
+      const navigation = $("nav-links");
+
+      // 当前章节高亮；不支持时导航仍可正常跳转。
+      if ("IntersectionObserver" in window) {
+        const links = Array.from(
+          navigation.querySelectorAll('a[href^="#"]')
+        );
+
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+
+            links.forEach((link) => {
+              if (link.getAttribute("href") === "#" + entry.target.id) {
+                link.setAttribute("aria-current", "location");
+              } else {
+                link.removeAttribute("aria-current");
+              }
+            });
+          });
+        }, {
+          rootMargin: "-15% 0px -65% 0px",
+          threshold: 0
+        });
+
+        document.querySelectorAll(".reading-section")
+          .forEach((section) => observer.observe(section));
+      }
+    })();
+  </script>
+</body>
+</html>
